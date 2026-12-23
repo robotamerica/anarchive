@@ -1,0 +1,4 @@
+<!doctype html><meta charset=utf-8><meta name=robots content=noindex><pre id=o>checking</pre><script src=cards.js></script><script>
+(async()=>{const bad=[];let q=[...CARDS],n=0;
+await Promise.all(Array(8).fill().map(async()=>{for(let c;c=q.shift();){try{await fetch(c.url,{mode:"no-cors",signal:AbortSignal.timeout(20000),referrerPolicy:"no-referrer"})}catch(e){bad.push(c.title+" | "+c.url+" | "+e.name)}n++}}));
+o.textContent="finished "+n+"\n"+bad.join("\n")})()</script>
