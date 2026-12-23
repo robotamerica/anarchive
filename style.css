@@ -63,6 +63,7 @@ section{padding-block:clamp(3rem,7vw,5.5rem)}
 .dark .do.quiet{background:none;color:var(--paper);box-shadow:inset 0 0 0 3px var(--paper)}
 .dark .do.quiet:hover:not(:disabled){background:var(--paper);color:var(--black)}
 h2+p{margin-top:1rem}
+#binder{padding-block:clamp(3rem,7vw,5.5rem)}
 
 .how{display:grid;grid-template-columns:minmax(0,1fr) 24rem;gap:2rem 4rem;align-items:end;margin-bottom:2rem}
 .how ol{margin:1.25rem 0 0;padding-left:1.3em;max-width:56ch;display:grid;gap:.5rem}
