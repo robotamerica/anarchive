@@ -1,212 +1,80 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>the anarchive</title>
-  <link rel="stylesheet" href="style.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;700&family=Fragment+Mono&display=swap" rel="stylesheet">
-  <style>
-    svg {
-      width: 100vw;
-      height: 80vh;
-    }
-    circle:hover {
-      cursor: pointer;
-    }
-    .fallback-nav {
-      position: fixed;
-      top: 1rem;
-      right: 1rem;
-      font-family: 'Fragment Mono', monospace;
-      font-size: 0.8rem;
-      background: #000;
-      color: #fff;
-      border: 1px solid #444;
-      padding: 0.4rem 0.8rem;
-      border-radius: 4px;
-      text-decoration: none;
-      z-index: 9999;
-      opacity: 0.6;
-      transition: opacity 0.2s;
-    }
-    .fallback-nav:hover {
-      opacity: 1;
-    }
-    .popup-nav {
-      display: none;
-      position: fixed;
-      top: 20%;
-      right: 1rem;
-      width: 240px;
-      background: #000;
-      color: #eee;
-      border: 2px solid #444;
-      padding: 1rem;
-      font-family: 'Fragment Mono', monospace;
-      font-size: 0.9rem;
-      border-radius: 8px;
-      z-index: 9998;
-    }
-    .popup-nav ul {
-      padding-left: 1rem;
-    }
-    .popup-nav ul li {
-      margin-bottom: 0.5rem;
-    }
-    .popup-nav a {
-      color: #7bed9f;
-      text-decoration: underline;
-    }
-    @media (max-width: 768px) {
-      svg {
-        height: 60vh;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>the anarchive: an anarchist starter pack</title>
+<meta name="description" content="An anarchist starter pack of 90 cards: websites, books, zines, videos and tools. Open a pack, browse the binder, print the deck, or play a co-operative card game with it.">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>the anarchive</h1>
-    <p class="subtitle">a carefully curated anarchist starter pack + link hive</p>
-  </header>
-
-  <main>
-    <svg id="atlas"></svg>
-    <div id="content-panel" class="hidden">
-      <div class="close-btn" onclick="closePanel()">×</div>
-      <iframe id="content-frame" src=""></iframe>
-    </div>
-    <a href="#" class="fallback-nav" onclick="toggleNavPopup(event)">✹ nav-basic</a>
-    <div class="popup-nav" id="nav-popup">
-      <strong>sections</strong>
-      <ul>
-        <li><a href="/entries/intro.html">introduction</a></li>
-        <li><a href="/entries/art.html">art</a></li>
-        <li><a href="/entries/everyday-anarchy.html">everyday anarchy</a></li>
-        <li><a href="/entries/literature.html">literature</a></li>
-        <li><a href="/entries/philosophy.html">philosophy</a></li>
-        <li><a href="/entries/poetry.html">poetry</a></li>
-        <li><a href="/entries/technology.html">technology</a></li>
-      </ul>
-    </div>
-    <noscript>
-      <p style="text-align: center; padding: 2rem; color: #ccc;">
-        JavaScript is required for the interactive map.<br>
-        <a href="intro.html" style="color: #7bed9f;">Click here for a full list of links.</a>
-      </p>
-    </noscript>
-  </main>
-
-  <script src="https://d3js.org/d3.v7.min.js"></script>
-  <script>
-    const width = window.innerWidth;
-    const height = window.innerHeight * 0.8;
-
-    const svg = d3.select("#atlas")
-      .attr("viewBox", `0 0 ${width} ${height}`);
-
-    const container = svg.append("g");
-
-    svg.call(d3.zoom()
-      .scaleExtent([0.5, 3])
-      .on("zoom", ({transform}) => container.attr("transform", transform)));
-
-    d3.json("data/atlas.json").then(data => {
-      const simulation = d3.forceSimulation(data.nodes)
-        .force("link", d3.forceLink(data.links).id(d => d.id).distance(220))
-        .force("charge", d3.forceManyBody().strength(-250))
-        .force("center", d3.forceCenter(width / 2, height / 2))
-        .force("x", d3.forceX(width / 2).strength(0.03))
-        .force("y", d3.forceY(height / 2).strength(0.03))
-        .velocityDecay(0.08);
-
-      const link = container.append("g")
-        .attr("stroke", "#555")
-        .attr("stroke-opacity", 0.4)
-        .selectAll("line")
-        .data(data.links)
-        .join("line")
-        .attr("stroke-width", 1);
-
-      const node = container.append("g")
-        .selectAll("circle")
-        .data(data.nodes)
-        .join("circle")
-        .attr("r", 8)
-        .attr("fill", "#c0392b")
-        .on("click", (event, d) => {
-          openPanel(d.url);
-        })
-        .call(drag(simulation));
-
-      const label = container.append("g")
-        .selectAll("text")
-        .data(data.nodes)
-        .join("text")
-        .text(d => d.title.toLowerCase())
-        .attr("font-size", "0.75rem")
-        .attr("font-family", "Fragment Mono")
-        .attr("fill", "#ddd")
-        .attr("text-anchor", "start")
-        .call(drag(simulation));
-
-      simulation.on("tick", () => {
-        link
-          .attr("x1", d => d.source.x)
-          .attr("y1", d => d.source.y)
-          .attr("x2", d => d.target.x)
-          .attr("y2", d => d.target.y);
-
-        node
-          .attr("cx", d => d.x)
-          .attr("cy", d => d.y);
-
-        label
-          .attr("x", d => d.x + 15)
-          .attr("y", d => d.y + 4);
-      });
-
-      function drag(simulation) {
-        function dragstarted(event) {
-          if (!event.active) simulation.alphaTarget(0.3).restart();
-          event.subject.fx = event.subject.x;
-          event.subject.fy = event.subject.y;
-        }
-
-        function dragged(event) {
-          event.subject.fx = event.x;
-          event.subject.fy = event.y;
-        }
-
-        function dragended(event) {
-          if (!event.active) simulation.alphaTarget(0);
-          event.subject.fx = null;
-          event.subject.fy = null;
-        }
-
-        return d3.drag()
-          .on("start", dragstarted)
-          .on("drag", dragged)
-          .on("end", dragended);
-      }
-    });
-
-    function openPanel(url) {
-      document.getElementById("content-frame").src = url;
-      document.getElementById("content-panel").classList.remove("hidden");
-    }
-
-    function closePanel() {
-      document.getElementById("content-panel").classList.add("hidden");
-      document.getElementById("content-frame").src = "";
-    }
-
-    function toggleNavPopup(e) {
-      e.preventDefault();
-      const popup = document.getElementById("nav-popup");
-      popup.style.display = popup.style.display === "block" ? "none" : "block";
-    }
-  </script>
+<header class="wrap top">
+<h1>the anarchive</h1>
+<nav aria-label="sections"><a href="#pack">open a pack</a><a href="#play">play</a><a href="#binder">the binder</a><a href="#deck">print the deck</a></nav>
+</header>
+<main>
+<div class="wrap start" id="pack">
+<button class="pack" type="button" aria-label="open the starter pack">
+<strong>starter pack</strong>
+<span class="six"></span>
+<span>6 cards inside, one of each kind.<br>tear here.</span>
+</button>
+<div class="after" hidden>
+<div class="deal"></div>
+<div class="say"><p id="seen" aria-live="polite"></p><button class="do" id="again" type="button">open another</button></div>
+</div>
+</div>
+<section class="dark" id="play">
+<div class="wrap">
+<div class="how">
+<div>
+<h2>common ground</h2>
+<p>a game for one, or for a few people round one screen. nobody wins alone. 12 needs come up, and you meet them from one shared hand before they get fenced off.</p>
+<ol>
+<li>each turn you have 2 moves. a move gives one card to one need.</li>
+<li>a card can stand in for its neighbours on the ring. art helps poetry, poetry helps everyday.</li>
+<li>when the turn ends, every open need gains a fence post. at 4 posts it's gone. lose 3 and it's over.</li>
+<li>give a need exactly what it asked for and you pull a post down somewhere else.</li>
+</ol>
+</div>
+<svg class="ring" viewBox="0 0 200 200" role="img" aria-label="the ring: art, literature, philosophy, technology, everyday, poetry, and back to art"></svg>
+</div>
+<div class="table">
+<div class="play" hidden>
+<div class="state"><span id="met"></span><span id="lost"></span><span id="left"></span></div>
+<div class="needs"></div>
+<div class="hand" role="group" aria-label="the commons, your shared hand"></div>
+</div>
+<div class="acts"><button class="do" id="begin" type="button">deal</button><span class="play acts" hidden><button class="do quiet" id="pass" type="button">swap the hand (1 move)</button><button class="do quiet" id="rest" type="button">end the turn</button></span></div>
+<p class="word" aria-live="polite"></p>
+<div class="end" hidden><h3 id="result"></h3><p style="margin-top:.75rem">the ideas you leaned on, to read next:</p><ul></ul></div>
+</div>
+</div>
+</section>
+<section class="wrap" id="binder">
+<h2>the binder</h2>
+<p>all 90 cards, out in the open. a map without a center: start wherever you like, follow what interests you, let one thought lead to another.</p>
+<div class="suits" role="group" aria-label="show"></div>
+<div class="binder"></div>
+</section>
+<section class="dark" id="deck">
+<div class="wrap">
+<h2>print the deck</h2>
+<p>the 90 cards and 18 needs fit on 12 letter sheets, nine to a page, plus one sheet of rules. print them on card stock, cut along the lines, and common ground works at any kitchen table. copy it, change it, leave a deck on a bus.</p>
+<p style="margin-top:1.5rem"><button class="do" id="print" type="button">print 13 sheets</button></p>
+</div>
+</section>
+</main>
+<footer class="wrap"><p>a carefully curated anarchist starter pack by <a href="https://kmsgarden.com">km. nada</a>. it's not finished, and it's not meant to be.</p></footer>
+<div class="sheets"></div>
+<dialog aria-label="card">
+<div class="open"><div class="card"></div>
+<div class="about"><p id="line"></p><p id="more"></p><p id="kin"></p>
+<div class="acts"><a class="do" id="go" target="_blank" rel="noopener">follow it</a><button class="do quiet" id="prev" type="button">back</button><button class="do quiet" id="next" type="button">next</button><button class="do quiet" id="shut" type="button">close</button></div></div></div>
+</dialog>
+<script src="cards.js"></script>
+<script src="needs.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
