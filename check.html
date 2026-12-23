@@ -1,4 +1,5 @@
-<!doctype html><meta charset=utf-8><meta name=robots content=noindex><pre id=o>checking</pre><script src=cards.js></script><script>
-(async()=>{const bad=[];let q=[...CARDS],n=0;
-await Promise.all(Array(8).fill().map(async()=>{for(let c;c=q.shift();){try{await fetch(c.url,{mode:"no-cors",signal:AbortSignal.timeout(20000),referrerPolicy:"no-referrer"})}catch(e){bad.push(c.title+" | "+c.url+" | "+e.name)}n++}}));
-o.textContent="finished "+n+"\n"+bad.join("\n")})()</script>
+<!doctype html><meta charset=utf-8><meta name=robots content=noindex><meta name=referrer content=no-referrer><pre id=o>checking</pre><script src=cards.js></script><script>
+const t=u=>new Promise(r=>{const s=document.createElement("script");s.type="text/javascript";const k=setTimeout(()=>{r("slow");s.remove()},25000);s.onload=()=>{clearTimeout(k);r("ok");s.remove()};s.onerror=()=>{clearTimeout(k);r("err");s.remove()};s.src=u;document.head.append(s)});
+(async()=>{const g={};let q=CARDS.map((c,i)=>[c,i]),n=0;
+await Promise.all(Array(8).fill().map(async()=>{for(let x;x=q.shift();){const u=new URL(x[0].url);const a=await t(x[0].url),b=await t(u.origin+"/zz-not-a-page-9182");(g[a+"/"+b]??=[]).push(x[0].url);n++}}));
+o.textContent="finished "+n+"\n"+Object.entries(g).map(([k,v])=>k+" "+v.length+"\n  "+(k=="ok/err"?"":v.join("\n  "))).join("\n")})()</script>
