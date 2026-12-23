@@ -28,20 +28,24 @@ function art(c){
   }
   return `<svg viewBox="-2 -2 52 44" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><g transform="translate(0 -4)">${g}</g></svg>`;
 }
-const face=(c,line=true)=>`${art(c)}<b>${esc(c.title)}</b>${c.by&&line?`<i>${esc(c.by)}</i>`:""}<small><span>${NAMES[c.suit]}</span><span>${c.no}</span></small>`;
+const face=(c,line=true)=>`${art(c)}<span class="idx">${c.no}</span><b>${esc(c.title)}</b>${c.by&&line?`<i>${esc(c.by)}</i>`:""}<small><span>${NAMES[c.suit]}</span><span>${c.no}</span></small>`;
 function card(c,tag="button"){
   const e=document.createElement(tag);e.className=`card ${c.suit}${c.title.length>26?" long":""}`;
   if(tag==="button")e.type="button";
-  e.innerHTML=face(c);return e;
+  e.innerHTML=face(c);e.classList.toggle("own",owned.has(c.id));return e;
 }
+
+const KEY="anarchive-collection";
+const owned=new Set((()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}})().filter(i=>CARDS[i]));
+function keep(cards){cards.forEach(c=>owned.add(c.id));save()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify([...owned]))}catch{}album()}
 
 const dlg=$("dialog");let row=CARDS,at=0;
 function open(c,from=CARDS){
   row=from;at=from.indexOf(c);
   $(".open .card").replaceWith(card(c,"div"));
-  const i=RING.indexOf(c.suit),l=RING[(i+5)%6],r=RING[(i+1)%6];
   $("#line").textContent=c.line;$("#more").textContent=c.about;
-  $("#kin").textContent=`${NAMES[c.suit]} sits between ${NAMES[l]} and ${NAMES[r]}.`;
+  $("#kin").textContent=owned.has(c.id)?"in your collection.":"not in your collection yet, but always free to read.";
   $("#go").href=c.url;$("#go").setAttribute("aria-label",`follow it: ${c.title}`);
   if(!dlg.open)dlg.showModal();
 }
@@ -62,7 +66,8 @@ function draw(){
     const c=pool[Math.floor(Math.random()*pool.length)];seen.add(c);return c;
   });
   deal.replaceChildren(...six.map((c,i)=>{const e=card(c);e.style.setProperty("--i",i);e.onclick=()=>open(c,six);return e}));
-  $("#seen").textContent=seen.size===CARDS.length?"that's all 90. you've met everyone.":`${seen.size} of 90 met so far. there are no rare cards.`;
+  const first=!owned.size;if(first)keep(six);
+  $("#seen").textContent=first?"these six start your collection. play for the other 84.":"six to read. play to keep them.";
 }
 pack.onclick=()=>{
   pack.classList.add("tear");
@@ -74,64 +79,89 @@ const binder=$(".binder"),suits=$(".suits");
 CARDS.forEach(c=>{const e=card(c);e.dataset.suit=c.suit;binder.append(e)});
 const shown=()=>CARDS.filter((c,i)=>!binder.children[i].hidden);
 [...binder.children].forEach((e,i)=>e.onclick=()=>open(CARDS[i],shown()));
-["",...RING].forEach(s=>{
+["",...RING,"yours"].forEach(s=>{
   const b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed",!s);
-  b.innerHTML=s?`<span class="glyph ${s}">${glyph(s)}</span> ${NAMES[s]}`:"all 90";
-  b.onclick=()=>{$$("button",suits).forEach(x=>x.setAttribute("aria-pressed",x===b));[...binder.children].forEach(e=>e.hidden=!!s&&e.dataset.suit!==s)};
+  b.innerHTML=s==="yours"?"yours":s?`<span class="glyph ${s}">${glyph(s)}</span> ${NAMES[s]}`:"all 90";
+  b.onclick=()=>{$$("button",suits).forEach(x=>x.setAttribute("aria-pressed",x===b));[...binder.children].forEach((e,i)=>e.hidden=s==="yours"?!owned.has(i):!!s&&e.dataset.suit!==s);$(".none").hidden=shown().length>0};
   suits.append(b);
 });
 
-$(".ring").innerHTML='<path d="'+RING.map((_,i)=>{const a=i*Math.PI/3-Math.PI/2;return(i?"L":"M")+(100+66*Math.cos(a)).toFixed(1)+" "+(100+66*Math.sin(a)).toFixed(1)}).join("")+'Z" fill="none" stroke="var(--paper)" stroke-width="3"/>'+RING.map((s,i)=>{
-  const a=i*Math.PI/3-Math.PI/2,x=100+66*Math.cos(a),y=100+66*Math.sin(a);
-  return `<g class="${s}"><rect x="${x-16}" y="${y-16}" width="32" height="32" fill="var(--field)" stroke="var(--paper)" stroke-width="2"/><g transform="translate(${x-10} ${y-10}) scale(2)" fill="var(--mark)">${SHAPE[s]}</g><text x="${x}" y="${y+(i===0?-22:29)}">${NAMES[s]}</text></g>`;
-}).join("");
+const none=document.createElement("p");none.className="none";none.hidden=true;none.textContent="nothing here yet. open the starter pack, or deal a game.";binder.after(none);
 
-let g,held=null;
+function album(){
+  $("#count").textContent=owned.size===CARDS.length?"all 90. the whole anarchive is yours.":`${owned.size} of 90 collected`;
+  $(".rows").innerHTML=RING.map(s=>{const set=CARDS.filter(c=>c.suit===s),n=set.filter(c=>owned.has(c.id)).length;return `<div class="${s}" role="img" aria-label="${NAMES[s]}: ${n} of 15"><span class="glyph">${glyph(s)}</span>${set.map(c=>`<i class="${owned.has(c.id)?"got":""}"></i>`).join("")}</div>`}).join("");
+  $("#reset").hidden=!owned.size;
+  [...binder.children].forEach((e,i)=>e.classList.toggle("own",owned.has(i)));
+}
+album();
+let sure=0;
+$("#reset").onclick=e=>{
+  const b=e.currentTarget;
+  if(!sure){b.textContent="press again to empty it";sure=setTimeout(()=>{sure=0;b.textContent="empty my collection"},4000);return}
+  clearTimeout(sure);sure=0;b.textContent="empty my collection";owned.clear();save();
+};
+
+let g,fresh=null,played=owned.size>6;
 const say=t=>$(".word").textContent=t;
-function begin(){g=new Game(CARDS,NEEDS);held=null;$(".end").hidden=true;$("#begin").textContent="deal again";$$(".play").forEach(p=>p.hidden=false);say("three needs, six cards. pick a card, then pick who gets it.");show()}
+const wants=()=>`you need ${NAMES[g.mine.suit]} or a ${g.mine.no}.`;
+const chip=c=>`<span class="chip"><b>${c.no}</b><span class="glyph ${c.suit}">${glyph(c.suit)}</span></span>`;
+function begin(){
+  g=new Game(CARDS,owned);fresh=null;
+  $(".end").hidden=true;$("#begin").hidden=true;$(".columns").hidden=$(".front").hidden=$("#turn").hidden=false;
+  say(g.stuck?"nothing matches yet. turn a card.":wants());show();
+}
 function show(){
-  $("#met").textContent=`${g.met} of ${RULES.needs} needs met`;$("#lost").textContent=`${g.lost} of ${RULES.lose} fenced off`;$("#left").textContent=g.over?"":`${g.moves} ${g.moves===1?"move":"moves"} left`;
-  $(".needs").replaceChildren(...g.open.map((n,i)=>{
-    const e=document.createElement("button");e.type="button";e.className="need";
-    if(!n){e.hidden=true;return e}
-    const ok=held&&g.moves&&g.slot(held,n)>=0;
-    e.classList.toggle("can",!!ok);if(n.done)e.classList.add(n.done);
-    e.disabled=!!n.done||!!g.over;
-    const wants=n.wants.map((s,j)=>n.has[j]?`${NAMES[s]}, given`:NAMES[s]).join("; ");
-    e.setAttribute("aria-label",`${n.name}. wants ${wants}. ${n.posts} of ${RULES.posts} fence posts.${ok?" your card fits here.":""}`);
-    e.innerHTML=`<h3>${n.name}</h3><div class="slots">${n.wants.map((s,j)=>{const c=n.has[j];return `<span class="slot ${c?`full ${c.suit}`:""}">${glyph(c?c.suit:s)}</span>`}).join("")}</div><div class="fence">${Array.from({length:RULES.posts},(_,j)=>`<span class="${j<n.posts?"up":""}"></span>`).join("")}</div>`;
-    e.onclick=()=>give(n);return e;
+  $(".columns").replaceChildren(...g.columns.map((col,i)=>{
+    const box=document.createElement("div");box.className="col";
+    if(col.won){
+      const e=document.createElement("button");e.type="button";e.className=`tile prize ${col.prize.suit}${fresh===i?" flip":""}`;
+      e.innerHTML=chip(col.prize)+art(col.prize)+"<em>yours</em>";e.setAttribute("aria-label",`won: ${col.prize.title}. read it`);
+      e.onclick=()=>open(col.prize,g.won);box.append(e);return box;
+    }
+    box.innerHTML='<span class="tile back"></span>'+col.up.slice(0,-1).map(c=>`<span class="tile under ${c.suit}">${chip(c)}</span>`).join("");
+    const c=g.top(i),e=document.createElement("button");e.type="button";e.className=`tile ${c.suit}${!played&&g.can(i)?" hint":""}`;
+    e.innerHTML=chip(c)+art(c);e.setAttribute("aria-label",`${NAMES[c.suit]} ${c.no}, ${c.title}. column ${i+1}, ${col.up.length} left`);
+    e.disabled=g.over;e.onclick=()=>take(i,e);box.append(e);return box;
   }));
-  $(".hand").replaceChildren(...g.hand.map(c=>{const e=card(c);e.setAttribute("aria-pressed",c===held);e.disabled=!!g.over;e.onclick=()=>{held=held===c?null:c;show();$$(".hand .card").find(x=>x.getAttribute("aria-pressed")==="true")?.focus({preventScroll:true})};return e}));
-  $("#pass").disabled=$("#rest").disabled=!!g.over;$("#pass").disabled||=!g.moves;
+  const m=card(g.mine);m.classList.add("big");m.setAttribute("aria-label",`your card: ${NAMES[g.mine.suit]} ${g.mine.no}, ${g.mine.title}. read it`);m.onclick=()=>open(g.mine,[g.mine]);
+  $(".mine").replaceChildren(m);
+  const t=$("#turn"),n=g.pile.length;t.textContent=n?`turn a card (${n} left)`:"the pile is empty";t.disabled=!n||g.over;t.classList.toggle("now",g.stuck&&!!n&&!g.over);
 }
-function give(n){
-  if(!held)return say("pick a card from the commons first.");
-  if(g.slot(held,n)<0)return say(`${NAMES[held.suit]} can't help there. it reaches its own kind and its two neighbours on the ring.`);
-  const c=held,out=g.play(c,n);if(!out)return;held=null;
-  say(out.met?(out.gift?`"${n.name}" is met, with exactly what was asked. a post comes down from "${out.gift.name}".`:`"${n.name}" is met.`):`${c.title} goes to "${n.name}".`);
-  show();if(g.over)return finish();if(!g.moves)setTimeout(rest,900,g,g.turn);
+function take(i,e){
+  const c=g.top(i),out=g.take(i);
+  if(!out){say(`${NAMES[c.suit]} ${c.no} doesn't match. ${wants()}`);e.classList.remove("no");void e.offsetWidth;e.classList.add("no");return}
+  const isNew=out.prize&&!owned.has(out.prize.id);
+  if(out.prize){fresh=i;keep([out.prize])}else fresh=null;
+  show();
+  const lead=out.prize?`${isNew?"you won":"you met again"}: ${out.prize.title}. `:g.run>4?`${g.run} in a row. `:"";
+  if(g.over)return finish(lead);
+  say(lead+(g.stuck?"nothing matches now. turn a card.":wants()));
+  const next=g.stuck?$("#turn"):$$(".col")[i].querySelector("button");next.focus({preventScroll:true});
 }
-function rest(of,turn){
-  if(of!==g||turn!==g.turn||g.over)return;
-  const f=g.end();held=null;
-  say(f.length?`${f.map(n=>`"${n.name}"`).join(" and ")} got fenced off.`:"night falls. a post goes up around every open need.");
-  show();if(g.over)finish();
+$("#turn").onclick=()=>{
+  if(!g.turn())return;fresh=null;show();
+  if(g.over)return finish("");
+  say(g.stuck?"still nothing. turn another.":wants());
+  if(!$("#turn").disabled)$("#turn").focus({preventScroll:true});
+};
+function finish(lead){
+  played=true;const n=g.won.length,all=owned.size===CARDS.length;
+  say(lead+(g.cleared?"the table is clear.":"no matches left, and the pile is empty."));
+  $("#result").textContent=all?"that's all 90. now give it away.":g.cleared?"table cleared!":n?`${n} ${n===1?"column":"columns"} emptied.`:"not this time.";
+  $("#haul").textContent=n?`${g.cleared?"all seven are":n===1?"this one is":"these are"} yours. press a card to read it.`:"deal again. it goes quickly.";
+  $(".won").replaceChildren(...g.won.map((c,i)=>{const e=card(c);e.style.setProperty("--i",i);e.onclick=()=>open(c,g.won);return e}));
+  $("#turn").hidden=true;if(g.cleared)$(".columns").hidden=$(".front").hidden=true;
+  $(".end").hidden=false;const b=$("#begin");b.hidden=false;b.textContent="deal again";b.focus({preventScroll:true});
 }
-$("#rest").onclick=()=>rest(g,g.turn);
-$("#pass").onclick=()=>{if(g.pass()){held=null;say("you pass the whole commons along and six new cards come back.");show();if(!g.moves)setTimeout(rest,900,g,g.turn)}};
-$("#begin").onclick=begin;
-function finish(){
-  $(".end").hidden=false;$("#result").textContent=g.over==="won"?"common ground, held.":"fenced off. it happens. the ideas are still here.";
-  $(".end ul").replaceChildren(...[...new Set(g.used)].map(c=>{const li=document.createElement("li"),b=document.createElement("button");b.type="button";b.textContent=c.title;b.onclick=()=>open(c,[...new Set(g.used)]);li.append(b);return li}));
-}
+$("#begin").onclick=()=>{begin();$(".table").scrollIntoView({block:"nearest"})};
 
-const RULESHEET=`<h2>common ground</h2><p>a co-operative card game for 1 to 6 people. about 20 minutes. you need the 90 idea cards, the 18 need cards, and a handful of coins, beans or buttons.</p><ol><li>shuffle the needs and count out 12. put 3 face up. the rest wait in a pile.</li><li>shuffle the ideas and lay 6 face up in the middle. this is the commons. it belongs to everyone.</li><li>take turns. on yours, make 2 moves. a move gives one card from the commons to one need, or swaps the whole commons for six new cards.</li><li>a card fits a need that asks for its own kind, or for either neighbour on the ring. talk it over. nobody has to decide alone.</li><li>when a need has all 3 cards it is met. set it aside with its cards. if every card was exactly what it asked for, take one coin off another need.</li><li>end your turn by putting a coin on every need still open. a need with 4 coins is fenced off. turn it face down.</li><li>fill the empty spaces with new needs, and the commons back up to 6. if the ideas run out, shuffle the swapped ones.</li><li>if 3 needs get fenced off, the game is over. if you get through all 12 first, you held common ground.</li></ol><p>afterwards, everyone picks one card that helped and goes and reads it.</p>`;
+const RULESHEET=`<h2>common ground</h2><p>a solitaire for one. about five minutes a deal. if you know uno, you know this one.</p><ol><li>shuffle the 90 cards. lay 7 cards face down in a row.</li><li>put 3 cards face up on each one, overlapping downwards so you can see every number.</li><li>turn one card face up in front of you. this is your card. put 11 more face down beside it as your pile. the rest wait in the box.</li><li>take any card from the front of a column that matches yours: same kind, or same number. put it on top of your card. now that's your card.</li><li>keep going as long as something matches. nothing matches? turn the next card from the pile.</li><li>when only the face-down card is left in a column, turn it over. it's yours. put it in your collection.</li><li>the deal ends when all 7 columns are empty, or when the pile is gone and nothing matches.</li></ol><p>to collect: leave the cards you've won out of the next deal. when there are fewer than 40 cards left to deal from, count your collection. then beat it next time.</p><p>afterwards, pick one card you won and go and read it.</p>`;
 $("#print").onclick=()=>{
   const box=$(".sheets");if(!box.children.length){
-    const all=[...CARDS.map(c=>{const e=card(c,"div"),l=document.createElement("em");l.textContent=c.line;$("small",e).before(l);return e}),...NEEDS.map(n=>{const e=document.createElement("div");e.className="card needcard";e.innerHTML=`<b>${n.name}</b><div class="slots">${n.wants.map(s=>`<span><span class="glyph ${s}">${glyph(s)}</span> ${NAMES[s]}</span>`).join("")}</div><small><span>need</span></small>`;return e})];
+    const all=CARDS.map(c=>{const e=card(c,"div"),l=document.createElement("em");e.classList.remove("own");l.textContent=c.line;$("small",e).before(l);return e});
     for(let i=0;i<all.length;i+=9){const s=document.createElement("div");s.className="sheet";s.append(...all.slice(i,i+9));box.append(s)}
-    const r=document.createElement("div");r.className="rules";r.innerHTML=RULESHEET;r.prepend($(".ring").cloneNode(true));box.append(r);
+    const r=document.createElement("div");r.className="rules";r.innerHTML=RULESHEET;box.append(r);
   }
   print();
 };
