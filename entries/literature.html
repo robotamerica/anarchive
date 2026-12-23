@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>anarchive: literature</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Staatliches&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      background: #111;
+      color: #eee;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    header {
+      padding: 2rem;
+      border-bottom: 3px solid #444;
+      background: #000;
+      font-family: 'Archivo', sans-serif;
+    }
+    h1 {
+      font-size: 2.75rem;
+      margin: 0;
+      color: #d24c4a;
+      text-transform: lowercase;
+    }
+    .subtitle {
+      font-family: 'Manrope', sans-serif;
+      font-size: 1.2rem;
+      margin-top: 0.5rem;
+      color: #999;
+    }
+    .topic-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3rem;
+      padding: 2rem;
+      justify-content: center;
+    }
+    .folder-box {
+      width: 320px;
+      height: 220px;
+      position: relative;
+      cursor: pointer;
+    }
+    .folder {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+    .folder-front {
+      position: relative;
+      height: 100%;
+      width: 100%;
+      background-color: #1a1a1a;
+      border-radius: 16px;
+      border-top-left-radius: 0;
+      transform-origin: bottom right;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      padding: 1rem;
+      box-sizing: border-box;
+    }
+    .folder-front::before {
+      content: "";
+      width: 40px;
+      height: 20px;
+      position: absolute;
+      top: -12px;
+      left: 0;
+      background-color: #1a1a1a;
+      border-radius: 6px;
+    }
+    .folder-box:hover .folder {
+      transform: translateY(-8px);
+    }
+    .folder-title {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #f25f5c;
+      margin-bottom: 0.5rem;
+      font-family: 'worker sans', sans-serif;
+      text-transform: lowercase;
+    }
+    .folder-description {
+      font-size: 1rem;
+      color: #ccc;
+    }
+    .popup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #222;
+      color: #eee;
+      padding: 2rem;
+      border-radius: 12px;
+      max-width: 500px;
+      z-index: 1000;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+    .popup a {
+      color: #7bed9f;
+      text-decoration: underline;
+    }
+    .popup .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 16px;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+    .overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0,0,0,0.6);
+      z-index: 999;
+    }
+    * {
+  text-transform: lowercase;
+}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>literature</h1>
+    <div class="subtitle">radical fiction, memory, resistance</div>
+  </header>
+  <main>
+    <div class="topic-grid" id="lit-grid"></div>
+  </main>
+  <div class="overlay" id="overlay" onclick="closePopup()"></div>
+
+  <script>
+    const litArtefacts = [
+      {
+        id: 1,
+        title: "The Dispossessed – Ursula K. Le Guin",
+        desc: "A visionary anarchist utopia.",
+        full: "Le Guin’s classic novel explores an anarchist society on the moon Anarres, where collectivism and mutual aid are tested against the pressures of scarcity and individuality.",
+        url: "https://files.libcom.org/files/Le%20Guin%20-%20The%20Dispossessed.pdf"
+      },
+      {
+        id: 2,
+        title: "News from Nowhere – William Morris",
+        desc: "A 19th-century pastoral anarchist utopia.",
+        full: "Written in 1890, this novel imagines a moneyless, stateless society organized around common ownership and communal labor. A direct response to industrial dystopias of the time.",
+        url: "https://www.gutenberg.org/ebooks/3261"
+      },
+      {
+        id: 3,
+        title: "The Iron Heel – Jack London",
+        desc: "One of the first modern dystopias.",
+        full: "This early 20th-century novel traces the rise of an American oligarchy and the underground resistance movement. Blends Marxist and anarchist influences in its portrayal of revolt.",
+        url: "https://www.gutenberg.org/files/1164/1164-h/1164-h.htm"
+      },
+      {
+        id: 4,
+        title: "V for Vendetta – Alan Moore",
+        desc: "Graphic novel of anti-fascist resistance.",
+        full: "Set in a dystopian UK, this story follows an anarchist revolutionary who battles a totalitarian regime. Inspired countless activists and introduced the Guy Fawkes mask as symbol.",
+        url: "https://archive.org/details/v-for-vendetta-by-alan-moore-david-lloyd"
+      },
+      {
+        id: 5,
+        title: "Prison Memoirs of an Anarchist – Alexander Berkman",
+        desc: "A radical’s journey through prison and ideology.",
+        full: "Berkman recounts 14 years in prison following his failed attentat. This memoir is both personal narrative and political philosophy in action.",
+        url: "https://theanarchistlibrary.org/library/alexander-berkman-prison-memoirs-of-an-anarchist"
+      },
+      {
+        id: 6,
+        title: "Homage to Catalonia – George Orwell",
+        desc: "Eyewitness account of anarchist Spain.",
+        full: "Orwell’s experience fighting with anarchist militias in the Spanish Civil War offers a gripping and critical perspective on revolutionary idealism and betrayal.",
+        url: "https://gutenberg.net.au/ebooks02/0201111h.html"
+      },
+      {
+        id: 7,
+        title: "The Secret World of Terijian – CrimethInc",
+        desc: "A children’s book for revolutionaries.",
+        full: "An illustrated allegory of ecological resistance. This zine is whimsical yet deeply political—tales of forest creatures resisting capitalist bulldozers.",
+        url: "https://crimethinc.com/zines/the-secret-world-of-terijian"
+      },
+      {
+        id: 8,
+        title: "Days of War, Nights of Love – CrimethInc",
+        desc: "Anti-capitalist manifesto in poetic fragments.",
+        full: "A collection of essays, aphorisms, and short fiction that celebrate resistance, autonomy, and poetic rebellion. A key text of 2000s anarchist counterculture.",
+        url: "https://crimethinc.com/books/days-of-war-nights-of-love"
+      },
+      {
+        id: 9,
+        title: "bolo’bolo – P.M.",
+        desc: "A guide to utopia via communal cells.",
+        full: "A speculative fiction manifesto proposing a decentralized post-capitalist future of 500-person communal units called bolos. Part fiction, part plan.",
+        url: "https://theanarchistlibrary.org/library/p-m-bolo-bolo"
+      },
+      {
+        id: 10,
+        title: "The Fifth Sacred Thing – Starhawk",
+        desc: "Ecofeminist anarchist fiction.",
+        full: "Set in a future San Francisco governed by consensus, this novel pits a peaceful anarchist society against a theocratic military regime. Explores resistance and healing.",
+        url: "https://archive.org/details/fifthsacredthing0000star"
+      },
+      {
+        id: 11,
+        title: "Woman on the Edge of Time – Marge Piercy",
+        desc: "Time-travel to a feminist anarchist utopia.",
+        full: "A woman institutionalized in 1970s America glimpses a future of egalitarian, non-gendered society. Deeply visionary and politically urgent.",
+        url: "https://archive.org/details/womanonedgeoftim0000unse"
+      },
+      {
+        id: 12,
+        title: "A Country of Ghosts – Margaret Killjoy",
+        desc: "Anarchist fiction set in a steampunk warzone.",
+        full: "A war journalist encounters a stateless society resisting imperial invasion. Written by a contemporary anarchist, this novel is accessible and action-driven.",
+        url: "https://archive.org/details/isbn_9781938660146"
+      },
+      {
+        id: 13,
+        title: "Mythmakers & Lawbreakers",
+        desc: "Anarchist writers on fiction and imagination.",
+        full: "Interviews with writers like Ursula K. Le Guin, Alan Moore, and Starhawk discussing how anarchist values shape their creative practice.",
+        url: "https://archive.org/details/mythmakerslawbre0000unse"
+      },
+      {
+        id: 14,
+        title: "The Mars Trilogy – Kim Stanley Robinson",
+        desc: "Colonizing Mars through federated autonomy.",
+        full: "This hard sci-fi series explores how Martian settlers evolve decentralized political systems, featuring direct democracy and participatory ecology.",
+        url: "https://libcom.org/article/mars-trilogy-kim-stanley-robinson"
+      },
+      {
+        id: 15,
+        title: "The Free – M. Gilliland",
+        desc: "Grassroots revolution in near-future UK.",
+        full: "Originally published underground, this anarchist novel follows a young woman catalyzing collective action and decentralized rebellion.",
+        url: "https://theanarchistlibrary.org/library/mike-gilliland-the-free/bbselect?selected=pre-post"
+      }
+    ];
+
+    const grid = document.getElementById('lit-grid');
+    const overlay = document.getElementById('overlay');
+
+    litArtefacts.forEach(({ id, title, desc, full, url }) => {
+      const box = document.createElement('div');
+      box.className = 'folder-box';
+      box.innerHTML = `
+        <div class="folder" onclick="openPopup('popup${id}')">
+          <div class="folder-front">
+            <div class="folder-title">${title.toLowerCase()}</div>
+            <div class="folder-description">${desc}</div>
+          </div>
+        </div>
+      `;
+      const popup = document.createElement('div');
+      popup.id = `popup${id}`;
+      popup.className = 'popup';
+      popup.innerHTML = `
+        <div class="close-btn" onclick="closePopup()">✕</div>
+        <p>${full}</p>
+        <p><a href="${url}" target="_blank">Explore more →</a></p>
+      `;
+      grid.appendChild(box);
+      document.body.appendChild(popup);
+    });
+
+    function openPopup(id) {
+      document.getElementById(id).style.display = 'block';
+      overlay.style.display = 'block';
+    }
+
+    function closePopup() {
+      document.querySelectorAll('.popup').forEach(p => p.style.display = 'none');
+      overlay.style.display = 'none';
+    }
+  </script>
+</body>
+</html>
+

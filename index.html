@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>the anarchive</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;700&family=Fragment+Mono&display=swap" rel="stylesheet">
+  <style>
+    svg {
+      width: 100vw;
+      height: 80vh;
+    }
+    circle:hover {
+      cursor: pointer;
+    }
+    .fallback-nav {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      font-family: 'Fragment Mono', monospace;
+      font-size: 0.8rem;
+      background: #000;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 0.4rem 0.8rem;
+      border-radius: 4px;
+      text-decoration: none;
+      z-index: 9999;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+    .fallback-nav:hover {
+      opacity: 1;
+    }
+    .popup-nav {
+      display: none;
+      position: fixed;
+      top: 20%;
+      right: 1rem;
+      width: 240px;
+      background: #000;
+      color: #eee;
+      border: 2px solid #444;
+      padding: 1rem;
+      font-family: 'Fragment Mono', monospace;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      z-index: 9998;
+    }
+    .popup-nav ul {
+      padding-left: 1rem;
+    }
+    .popup-nav ul li {
+      margin-bottom: 0.5rem;
+    }
+    .popup-nav a {
+      color: #7bed9f;
+      text-decoration: underline;
+    }
+    @media (max-width: 768px) {
+      svg {
+        height: 60vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>the anarchive</h1>
+    <p class="subtitle">a carefully curated anarchist starter pack + link hive</p>
+  </header>
+
+  <main>
+    <svg id="atlas"></svg>
+    <div id="content-panel" class="hidden">
+      <div class="close-btn" onclick="closePanel()">×</div>
+      <iframe id="content-frame" src=""></iframe>
+    </div>
+    <a href="#" class="fallback-nav" onclick="toggleNavPopup(event)">✹ nav-basic</a>
+    <div class="popup-nav" id="nav-popup">
+      <strong>sections</strong>
+      <ul>
+        <li><a href="/entries/intro.html">introduction</a></li>
+        <li><a href="/entries/art.html">art</a></li>
+        <li><a href="/entries/everyday-anarchy.html">everyday anarchy</a></li>
+        <li><a href="/entries/literature.html">literature</a></li>
+        <li><a href="/entries/philosophy.html">philosophy</a></li>
+        <li><a href="/entries/poetry.html">poetry</a></li>
+        <li><a href="/entries/technology.html">technology</a></li>
+      </ul>
+    </div>
+    <noscript>
+      <p style="text-align: center; padding: 2rem; color: #ccc;">
+        JavaScript is required for the interactive map.<br>
+        <a href="intro.html" style="color: #7bed9f;">Click here for a full list of links.</a>
+      </p>
+    </noscript>
+  </main>
+
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script>
+    const width = window.innerWidth;
+    const height = window.innerHeight * 0.8;
+
+    const svg = d3.select("#atlas")
+      .attr("viewBox", `0 0 ${width} ${height}`);
+
+    const container = svg.append("g");
+
+    svg.call(d3.zoom()
+      .scaleExtent([0.5, 3])
+      .on("zoom", ({transform}) => container.attr("transform", transform)));
+
+    d3.json("data/atlas.json").then(data => {
+      const simulation = d3.forceSimulation(data.nodes)
+        .force("link", d3.forceLink(data.links).id(d => d.id).distance(220))
+        .force("charge", d3.forceManyBody().strength(-250))
+        .force("center", d3.forceCenter(width / 2, height / 2))
+        .force("x", d3.forceX(width / 2).strength(0.03))
+        .force("y", d3.forceY(height / 2).strength(0.03))
+        .velocityDecay(0.08);
+
+      const link = container.append("g")
+        .attr("stroke", "#555")
+        .attr("stroke-opacity", 0.4)
+        .selectAll("line")
+        .data(data.links)
+        .join("line")
+        .attr("stroke-width", 1);
+
+      const node = container.append("g")
+        .selectAll("circle")
+        .data(data.nodes)
+        .join("circle")
+        .attr("r", 8)
+        .attr("fill", "#c0392b")
+        .on("click", (event, d) => {
+          openPanel(d.url);
+        })
+        .call(drag(simulation));
+
+      const label = container.append("g")
+        .selectAll("text")
+        .data(data.nodes)
+        .join("text")
+        .text(d => d.title.toLowerCase())
+        .attr("font-size", "0.75rem")
+        .attr("font-family", "Fragment Mono")
+        .attr("fill", "#ddd")
+        .attr("text-anchor", "start")
+        .call(drag(simulation));
+
+      simulation.on("tick", () => {
+        link
+          .attr("x1", d => d.source.x)
+          .attr("y1", d => d.source.y)
+          .attr("x2", d => d.target.x)
+          .attr("y2", d => d.target.y);
+
+        node
+          .attr("cx", d => d.x)
+          .attr("cy", d => d.y);
+
+        label
+          .attr("x", d => d.x + 15)
+          .attr("y", d => d.y + 4);
+      });
+
+      function drag(simulation) {
+        function dragstarted(event) {
+          if (!event.active) simulation.alphaTarget(0.3).restart();
+          event.subject.fx = event.subject.x;
+          event.subject.fy = event.subject.y;
+        }
+
+        function dragged(event) {
+          event.subject.fx = event.x;
+          event.subject.fy = event.y;
+        }
+
+        function dragended(event) {
+          if (!event.active) simulation.alphaTarget(0);
+          event.subject.fx = null;
+          event.subject.fy = null;
+        }
+
+        return d3.drag()
+          .on("start", dragstarted)
+          .on("drag", dragged)
+          .on("end", dragended);
+      }
+    });
+
+    function openPanel(url) {
+      document.getElementById("content-frame").src = url;
+      document.getElementById("content-panel").classList.remove("hidden");
+    }
+
+    function closePanel() {
+      document.getElementById("content-panel").classList.add("hidden");
+      document.getElementById("content-frame").src = "";
+    }
+
+    function toggleNavPopup(e) {
+      e.preventDefault();
+      const popup = document.getElementById("nav-popup");
+      popup.style.display = popup.style.display === "block" ? "none" : "block";
+    }
+  </script>
+</body>
+</html>
